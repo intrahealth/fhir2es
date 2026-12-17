@@ -1740,8 +1740,10 @@ class CacheFhirToES {
               deleteRecord = true
             }
           } catch (error) {
-            logger.error(`Invalid fhirpath supplied ${orderedResource.query}`)
-            process.exit()
+            // One unusual record (e.g. with two profiles) must not stop the
+            // whole application: leave this record out and go on
+            logger.error(`Invalid fhirpath supplied ${orderedResource.query} for ${data.resource.resourceType}/${data.resource.id}, record skipped: ${error.message}`)
+            return nxtResource()
           }
         }
         //if this resource doesnt meet filter, and no changes made to it, then ignore processing it.
@@ -1755,8 +1757,8 @@ class CacheFhirToES {
           try {
             linkTo = FHIRPath.evaluate(data.resource, linkElement);
           } catch (error) {
-            logger.error(`Invalid fhirpath supplied ${linkElement}`);
-            process.exit()
+            logger.error(`Invalid fhirpath supplied ${linkElement} for ${data.resource.resourceType}/${data.resource.id}, record skipped: ${error.message}`);
+            return nxtResource()
           }
           if (linkElement === 'id') {
             linkTo = orderedResource.resource + '/' + linkTo
@@ -1826,8 +1828,9 @@ class CacheFhirToES {
                   try {
                     value = FHIRPath.evaluate(data.resource, path);
                   } catch (error) {
-                    logger.error(`Invalid fhirpath supplied ${path}`)
-                    process.exit()
+                    // Leave this field empty for this record and go on
+                    logger.error(`Invalid fhirpath supplied ${path} for ${data.resource.resourceType}/${data.resource.id}, field left empty: ${error.message}`)
+                    continue
                   }
                   if(Array.isArray(value)) {
                     for(let val of value) {
